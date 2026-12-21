@@ -16,9 +16,11 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FNavReadyAnyCellStateChanged, UNavReadyCell
  * Tracks every registered cell from generation to "its navigation tiles are rebuilt" (02_System_Architecture.md
  * sections 4.1 and 6). Game and PIE worlds only.
  *
- * Step S3 (this version) only OBSERVES: a generated cell is marked committed in the next NavReady tick without changing
- * anything (in the baselines its props reached navigation when they were spawned), then the probe decides when its tiles
- * are rebuilt. That is M1 (time to navigable) for every configuration, with the code that will drive NavReady in S5.
+ * Each tick, a generated cell is committed (at most nr.CommitsPerFrame cells, in registry order): its generated
+ * components that are still navigation-invisible are switched on and their area is marked dirty. Content spawned
+ * navigation-visible (the B0 baseline) needs no switch: the commit is then only the moment NavReady sees the cell
+ * generated. After that the probe decides when the cell's tiles are rebuilt. That is M1 (time to navigable) for every
+ * configuration, measured by the same code.
  */
 UCLASS(MinimalAPI)
 class UNavReadySubsystem : public UTickableWorldSubsystem

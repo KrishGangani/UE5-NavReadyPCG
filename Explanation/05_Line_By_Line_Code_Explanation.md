@@ -546,7 +546,7 @@ Pure tests on hand-made transforms: no world, no PCG. Run with `Tools\run_tests.
 
 **Scope (owner's decision, 2026-11-21):** finish the core feature in its smallest working form. NavReady now **commits** each generated cell itself, hashes it when it settles, and marks it AI-ready; the director runs it as configuration `NR`. Dropped: the measuring agents (M2, M4, M4b), the baselines B1–B3, the debug view and the commit-budget sweep (`03`, `09`).
 
-**Files:** plugin `NavReadyCell.h` and `NavReadySubsystem.cpp` (E1); game `NRBenchmarkSubsystem` (E2); `Tools\run_bench.py`, `s5_checks.bat` (E3).
+**Files:** plugin `NavReadyCell.h` and `NavReadySubsystem.cpp` (E1); game `NRBenchmarkSubsystem` (E2); `Tools\run_bench.py`, `s5_checks.bat`, `verify.bat` (E3).
 
 ### E1. The commit and the hash (plugin)
 
@@ -554,7 +554,7 @@ Pure tests on hand-made transforms: no world, no PCG. Run with `Tools\run_tests.
 |---|---|
 | `TAutoConsoleVariable<int32> CVarCommitsPerFrame(TEXT("nr.CommitsPerFrame"), 1, …, ECVF_Default)` | At most this many cells are handed to navigation per frame (at least 1). `ECVF_Default`, because cheat cvars can't be set from config or `-dpcvars` |
 | `NavReadyPrivate::GetGeneratedComponents` | The owner's ISM components that carry PCG's tag (`PCGHelpers::DefaultPCGTag`): exactly what PCG generated |
-| A `Generated` cell, a generator, and budget left: `SetCanEverAffectNavigation(true)` on every generated component that can't yet affect navigation, then `OnCommitted` | **The commit.** In `NR` the spawner created the props navigation-invisible, so navigation saw nothing while the cell was generating; now the whole cell becomes navigation-relevant in one frame, and navigation rebuilds its tiles once. In `B0` the props already affect navigation, so there is nothing to switch and the commit only marks the moment, as in S3 |
+| A `Generated` cell, a generator, and budget left: `SetCanEverAffectNavigation(true)` on every generated component that can't yet affect navigation, then `OnCommitted` | **The commit.** Cells are taken in registry order as the loop meets them (not sorted by when they finished generating: `02` §7). In `NR` the spawner created the props navigation-invisible, so navigation saw nothing while the cell was generating; now the whole cell becomes navigation-relevant in one frame, and navigation rebuilds its tiles once. In `B0` the props already affect navigation, so there is nothing to switch and the commit only marks the moment, as in S3 |
 | `NavSys->AddDirtyArea(Instances->Bounds.GetBox(), ENavigationDirtyFlag::All, …)` after the switch | **Found in the final batch:** the switch alone left NR's props invisible to the navmesh (0 of 16 cells blocked). An ISM opts out of the dirty area when it is added to the navigation octree, because it expects per-instance updates (`InstancedStaticMesh.cpp:5513–5519`, honoured at `NavigationDataHandler.cpp:50`); a component that already has its instances therefore never dirties its tiles. The commit now dirties each component's bounds itself. Verified by the next batch: 16 of 16 NR cells then block navigation (`09`) |
 | `CommitsThisFrame` CSV stat | How many cells were committed in each frame |
 | On `TrySettle`: `Cell.Hash = NavReadyContentHash::HashComponents(…)` | Settle → hash → AI-ready (`02` §2): the hash describes exactly the content the AI is about to use |
@@ -574,3 +574,4 @@ Pure tests on hand-made transforms: no world, no PCG. Run with `Tools\run_tests.
 |---|---|
 | `run_bench.py`: `CONFIGS` `B0` and `NR` | The short comparison batch |
 | `s5_checks.bat` | Builds, every `NavReadyPCG.*` test, package, and `run_bench.py --configs "B0,NR" --runs 2` (priming + 2 interleaved runs each). The configuration list is **quoted**: cmd also splits arguments at commas, and the first final job stopped on exactly that (`07`) |
+| `verify.bat` (added 2026-12-21) | The quick check: builds the editor and game targets and runs every `NavReadyPCG.*` test, in one queue job. No packaging and no benchmark run. Same `:step` helper and the same `if %ERRORLEVEL% neq 0 exit /b %ERRORLEVEL%` after every step as `s5_checks.bat` (`07`: the exit-code traps) |

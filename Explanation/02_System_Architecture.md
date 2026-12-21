@@ -4,6 +4,15 @@
 **Engine:** UE 5.8.4. Every engine behaviour relied on here is verified in [01b_Research_Findings.md](01b_Research_Findings.md); references like `01b #5` point to its §1 table.
 **Rule:** this is the design *before* code (Phase 3). If implementation proves a decision wrong, this file is updated in the same step, and the change is listed in §14.
 
+**Designed but not built (checked against the code on 2026-12-21).** The project was closed early (§14, scope cut). These parts of the design below are **not in the code**:
+- `ANRAgent` and `UNRBaselineSubsystem` (§4.2), so configurations B1–B3, the agent activation policy (§9) and the path checks don't exist. The code knows `B0` and `NR` only.
+- `nr.Debug` and the debug view (§4.1).
+- The warning for content spawned navigation-visible (§4.1), and the handling of a regenerated cell (§8).
+- A Blueprint getter for the content hash (§10).
+- Commits run in registry order, not in generation-complete (FIFO) order (§2, §7).
+
+Each place is marked **[not built]** where it appears.
+
 ---
 
 ## 1. Goals and non-goals
@@ -34,7 +43,7 @@ Idle ──generation starts──▶ Generating ──generation done──▶ 
 ```
 
 1. **Generating.** PCG's runtime scheduler generates the cell as the player approaches. The spawner's mesh entries have *Can Ever Affect Navigation* switched **off**, so the props get collision but navigation ignores them (`01b #5`).
-2. **Generated → Committed.** When the cell's PCG component reports "generated", the cell joins a FIFO queue. Each frame NavReady **commits** up to `K` queued cells: it switches *Can Ever Affect Navigation* **on** for each of the cell's generated instance components. The engine then registers them with navigation at the start of the next frame and marks their bounds dirty (`01b #7`).
+2. **Generated → Committed.** When the cell's PCG component reports "generated", the cell waits for its commit. Each frame NavReady **commits** up to `K` waiting cells, in registry order (the planned FIFO order by generation-complete time is **[not built]**; with one or two cells finishing per frame the difference is at most a frame): it switches *Can Ever Affect Navigation* **on** for each of the cell's generated instance components and marks their bounds dirty itself (`AddDirtyArea`: an instanced static mesh that already has its instances doesn't dirty its area when it registers, `06` §30). The engine registers them with navigation at the start of the next frame (`01b #7`).
 3. **Committed → AIReady.** Each frame NavReady asks, for every committed cell: has at least one navigation tick run since the commit, are no dirty areas queued, is building not locked, and are no navmesh tiles pending or running **inside this cell's bounds** (`FRecastNavMeshGenerator::HasDirtyTiles(CellBounds)`, `01b #6`)? When all four hold, the cell's content is hashed and the cell becomes **AIReady**. An event tells the game, which activates the cell's agents.
 
 Why this beats a lock: a lock pauses **all** rebuilding (`01b #4`), and its default release throws the whole navmesh away (`01b #3`). A commit touches only one cell's components, at a moment NavReady chooses.
@@ -71,22 +80,22 @@ D:\UNREAL PORTFOLIO\P08_NavReadyPCG\Tools\                    ← build/package/
 | `ENavReadyCellState` | `UENUM(BlueprintType)` | `Idle`, `Generating`, `Generated`, `Committed`, `AIReady` | One shared vocabulary for code, Blueprint, CSV and the debug view |
 | `FNavReadyCell` + `FNavReadyProbe` | Plain C++ structs (no UObject) | **The policy.** `FNavReadyCell` holds the hot per-cell data (state, bounds, timestamps, commit frame, hash) and the transitions: `OnGenerationStarted`, `OnGenerated`, `OnCommitted`, `TrySettle(const FNavReadyProbe&, Now, Frame)`, `OnReset`. `FNavReadyProbe` is plain data the subsystem fills each frame: `bBuildLocked`, `bDirtyAreasQueued`, `bCellHasDirtyTiles` | Makes the state machine and the readiness rule **unit-testable with fake probes, without a world** (S5 tests). *Rejected:* logic inside the subsystem, testable only in a running world (UE5-UpdateBudget made the same split) |
 | `NavReadyContentHash` | Free functions in a namespace | `HashInstance(MeshPath, const FTransform&)` (quantized), `Combine(TConstArrayView<uint32>)` → `{ ContentHash (order-independent), OrderedHash, NumInstances }`, and `HashComponents(ISMs)` for a cell's generated components (S2) | Pure functions over plain data: testable with hand-made transforms. *Rejected:* hashing raw float bits (one rounding difference between builds would flip it); hashing PCG's internal point data (an engine-internal format that changes between versions) |
-| `UNavReadyCellComponent` | `UActorComponent` | The cell. Placed on any actor that owns a `UPCGComponent`. In `BeginPlay` it finds that component, binds its native delegates (start, generated, cancelled, cleaned), captures the cell bounds, and registers with the subsystem; in `EndPlay` it unbinds and unregisters. Exposes `GetState()`, `IsAIReady()`, `GetContentHash()` (`BlueprintCallable`) and `OnCellStateChanged` (`BlueprintAssignable`) | A component, not an actor class: it attaches to whatever actor a project already uses for its PCG content, Blueprint actors included. *Rejected:* an interface (every actor would re-implement the delegate plumbing); a central list the game must fill by hand (easy to forget a cell) |
-| `UNavReadySubsystem` | `UTickableWorldSubsystem` (Game and PIE worlds only) | **The mechanism.** Registry (`TArray<FNavReadyCell>` + parallel `UPROPERTY` array of components), the FIFO commit queue, the per-frame tick (commit ≤ K; probe and settle committed cells; hash; broadcast), the readiness probe against the navigation system, CSV telemetry, cvars | Its lifetime is the world, and a tickable runs in the same frame phase as the PCG subsystem (both after `TG_PostPhysics`, `01b #7`). *Rejected:* a manager actor (can be deleted or duplicated); `UGameInstanceSubsystem` (outlives worlds) |
+| `UNavReadyCellComponent` | `UActorComponent` | The cell. Placed on any actor that owns a `UPCGComponent`. In `BeginPlay` it finds that component, binds its native delegates (start, generated, cancelled, cleaned), captures the cell bounds, and registers with the subsystem; in `EndPlay` it unbinds and unregisters. Exposes `GetState()` and `IsAIReady()` (`BlueprintCallable`), `GetCell()` (C++: the record, with the content hash) and `OnCellStateChanged` (`BlueprintAssignable`). A Blueprint getter for the content hash is **[not built]** | A component, not an actor class: it attaches to whatever actor a project already uses for its PCG content, Blueprint actors included. *Rejected:* an interface (every actor would re-implement the delegate plumbing); a central list the game must fill by hand (easy to forget a cell) |
+| `UNavReadySubsystem` | `UTickableWorldSubsystem` (Game and PIE worlds only) | **The mechanism.** Registry (`TArray<FNavReadyCell>` + parallel `UPROPERTY` array of components), the per-frame tick (commit ≤ K generated cells, in registry order; probe and settle committed cells; hash; broadcast), the readiness probe against the navigation system, CSV telemetry, cvars | Its lifetime is the world, and a tickable runs in the same frame phase as the PCG subsystem (both after `TG_PostPhysics`, `01b #7`). *Rejected:* a manager actor (can be deleted or duplicated); `UGameInstanceSubsystem` (outlives worlds) |
 
 **Console variables** (`ECVF_Default`, because cheat cvars can't be set from config or `-dpcvars`, a rule UE5-UpdateBudget verified):
 
 | Cvar | Default | Meaning |
 |---|---|---|
 | `nr.CommitsPerFrame` | 1 | Maximum cells handed to navigation per frame (≥ 1) |
-| `nr.Debug` | 0 | Draw cell bounds tinted by state, and on-screen counters |
+| `nr.Debug` **[not built]** | 0 | Draw cell bounds tinted by state, and on-screen counters |
 
 **Telemetry** (CSV category `NavReady`, published once per frame):
-- `CellsGenerating`, `CellsQueued`, `CellsCommitted`, `CellsReady`, `CommitsThisFrame`;
+- `CellsGenerating`, `CellsGenerated` (waiting for their commit), `CellsCommitted`, `CellsReady`, `CellsDirtyWhileReady`, `CommitsThisFrame`;
 - the subsystem's own cost as an exclusive timing stat (`Exclusive/GameThread/NavReady`, subtracted from `Tickables` automatically);
 - one native multicast delegate `OnAnyCellStateChanged` for C++ listeners (the baselines and the director).
 
-**What a commit does, precisely:** for each `UInstancedStaticMeshComponent` on the cell's owner that carries PCG's `"PCG Generated Component"` tag (`01b` §2) and can't yet affect navigation, call `SetCanEverAffectNavigation(true)`. If a cell has generated components that were already navigation-relevant, the content was spawned with the flag on: NavReady logs one warning for that cell and continues (the readiness tracking and AI gating still work; only the "one rebuild" benefit is lost). This is SC7's "navigation flag left on" case.
+**What a commit does, precisely:** for each `UInstancedStaticMeshComponent` on the cell's owner that carries PCG's `"PCG Generated Component"` tag (`01b` §2) and can't yet affect navigation, call `SetCanEverAffectNavigation(true)`, then `AddDirtyArea` on the component's bounds (`06` §30). If a cell has generated components that were already navigation-relevant, the content was spawned with the flag on: the commit finds nothing to switch and continues (the readiness tracking still works; only the "one rebuild" benefit is lost). That is how B0 is measured. The planned warning for this case (SC7's "navigation flag left on") is **[not built]**: the code is silent about it.
 
 **Readiness probe, precisely:**
 ```text
@@ -106,8 +115,8 @@ The generator is fetched every frame, never cached: a full rebuild can recreate 
 | `UNRBenchmarkSubsystem` | `UTickableWorldSubsystem` (Game/PIE) | The director, acting as the game's "population spawner". Reads `-NR…=` values (configuration, seed, warm-up). Builds the world (floor, navigation bounds, PCG world actor, 16 cell actors on navmesh tile boundaries; S1, S2), flies the camera along the fixed path, spawns each cell's agents when the cell's generation completes, **activates them by policy** (B0–B2 at spawn; B3 when the baseline gate opens; NR on the cell's AI-ready event), fires `CSV_EVENT(BenchStart/BenchEnd)`, writes CSV metadata and the run report (per-cell timings, hashes, the pocket check, path results), and exits |
 | `ANRCellActor` | `AActor` | A box (the cell bounds, no collision), a `UPCGComponent` (`GenerateAtRuntime`, non-partitioned, seed = base seed × 100 + cell index, generation radius overridden), and a `UNavReadyCellComponent`. Nothing else |
 | `NRGraphFactory` | Free functions | Builds the one transient `UPCGGraph` in code: Volume Sampler on the cell's box (S1; Create Points Grid can't be used, its settings class isn't exported) → Transform Points (S2) → Static Mesh Spawner (two meshes, collision `BlockAll`, *Can Ever Affect Navigation* off for NR, on for B0–B3) (`01b` §2: these APIs exist at runtime) |
-| `ANRAgent` | `AActor` | A small mesh. **Dormant** until `Activate()`. When active: every 0.5 s of game time, `FindPathSync` to its next seeded target; follows the path kinematically at 3 m/s; checks each result (F1 `Result`, F2 `IsPartial`, F3 a line trace along each segment against the cell's generated props); records results for its first 6 s of activity. No AIController, no CharacterMovement (§13, rejected alternative 10) |
-| `UNRBaselineSubsystem` | `UTickableWorldSubsystem` (Game/PIE) | The behaviour NavReady replaces. **B1/B2:** listens to `OnAnyCellStateChanged`; adds `ENavigationBuildLock::Custom` when the first cell starts generating, removes it when none is generating, with `Rebuild` (B1) or `NoRebuild` (B2). **B3:** exposes `IsGlobalGateOpen()` = `!IsNavigationBuildInProgress() && !HasDirtyAreasQueued()`. Inactive in B0 and NR |
+| `ANRAgent` **[not built]** | `AActor` | A small mesh. **Dormant** until `Activate()`. When active: every 0.5 s of game time, `FindPathSync` to its next seeded target; follows the path kinematically at 3 m/s; checks each result (F1 `Result`, F2 `IsPartial`, F3 a line trace along each segment against the cell's generated props); records results for its first 6 s of activity. No AIController, no CharacterMovement (§13, rejected alternative 10) |
+| `UNRBaselineSubsystem` **[not built]** | `UTickableWorldSubsystem` (Game/PIE) | The behaviour NavReady replaces. **B1/B2:** listens to `OnAnyCellStateChanged`; adds `ENavigationBuildLock::Custom` when the first cell starts generating, removes it when none is generating, with `Rebuild` (B1) or `NoRebuild` (B2). **B3:** exposes `IsGlobalGateOpen()` = `!IsNavigationBuildInProgress() && !HasDirtyAreasQueued()`. Inactive in B0 and NR |
 
 ## 5. Overview diagram
 
@@ -122,7 +131,7 @@ flowchart LR
     SUB["UNavReadySubsystem<br/>(UTickableWorldSubsystem)<br/>registry · commit queue · probe"]
     POL["FNavReadyCell + FNavReadyProbe<br/>(plain C++ policy)"]
     HASH["NavReadyContentHash<br/>(pure functions)"]
-    CV["cvars: nr.CommitsPerFrame<br/>nr.Debug"]
+    CV["cvar: nr.CommitsPerFrame"]
   end
   subgraph Game["Game module: NavReadyPCG (workload + benchmark)"]
     CELL["ANRCellActor<br/>box + UPCGComponent<br/>(GenerateAtRuntime)"]
@@ -184,7 +193,7 @@ Notes:
 | Setting | Default | Reasoning |
 |---|---|---|
 | `nr.CommitsPerFrame` | 1 | One commit = one cell's components entering the navigation octree (geometry export is `Instant` by default, `01b` §3) plus its dirty areas, in the next navigation tick. At 60 fps that allows 60 cells per second, far above the rate at which cells finish generating. Swept 1 / 2 / 4 / 16 in Phase 8 |
-| Commit order | FIFO (generation-complete order) | Simple and fair; PCG's scheduler already generates nearest-first. Priority by distance to the player is a growth path (§11) |
+| Commit order | Registry order (the order the cells registered). Planned: FIFO by generation-complete time **[not built]** | With the default of one commit per frame and one or two cells finishing per frame, the two orders differ by at most a frame. Priority by distance to the player is a growth path (§11) |
 | Readiness rule | §4.1 | Follows directly from `01b #6–#7`. No timers, no guessed delays. The area checked is the cell's content grown by the navmesh border (S3), because the engine grows every dirty area the same way before marking tiles |
 | Hash quantization | location 1 mm, rotation quaternion components 1e-4, scale 1e-3 | Coarse enough to ignore float noise between the editor and packaged builds (instance data is stored as floats relative to the component), fine enough that any real content change alters the hash. The order-dependent hash is reported alongside, to show whether instance *order* is stable (H6) |
 | Agents | 8 per cell; a request every 0.5 s of game time; 3 m/s; measured for their first 6 s of activity | 1,536 measured requests per run (> 1,000, SC1). Game time, which follows the wall clock in the real-time, 60 fps-capped benchmark runs (S3, `01` §7) |
@@ -199,7 +208,7 @@ Notes:
 | A cell component is destroyed while registered | Unregister in `EndPlay`; `IsValid()` guard in the tick; unbind the PCG delegates in `EndPlay` | UE5-UpdateBudget `01b #8` (GC nulls references only when it runs) |
 | A listener destroys a cell (or spawns one) inside `OnCellStateChanged` | Broadcasts happen after the probe loop; registrations and removals during the broadcast are **deferred** and applied after it | same pattern as UE5-UpdateBudget `02` §8 |
 | PCG cleans up or cancels a cell mid-pipeline | `OnReset`: state → `Idle`, removed from the commit queue; listeners are told (agents deactivate) | `PCGComponent.h:55–58` (cleaned/cancelled delegates) |
-| A ready cell is regenerated | State → `Generating`; before PCG writes, NavReady switches the cell's existing generated components back to navigation-invisible (PCG may reuse managed components), so the new content is again committed once | `PCGActorHelpers.cpp:159–212` (an existing managed ISM component is found and reused) **[inferred that its navigation flag survives]**; tested in S5 |
+| A ready cell is regenerated | State → `Generating`, timestamps cleared, and the pipeline runs again. **[not built]:** the plan was that NavReady first switches the cell's existing generated components back to navigation-invisible, because PCG may reuse managed components. The code doesn't do that, and the case was never run. So for a forced regeneration that keeps its components, the new instances may reach navigation as they are added, like B0 **[inferred]**. A cleanup by the runtime scheduler asks for the managed resources to be released (`PCGRuntimeGenScheduler.cpp:1980–1985`), and a released managed component is deleted (`PCGManagedResourceContainer.cpp:170`, `PCGManagedResource.cpp:602–607`), so the next generation should start with new components **[inferred: the call chain between the two was not traced, and the case was not run]** | `PCGActorHelpers.cpp:159–212` (an existing managed ISM component is found and reused) **[inferred that its navigation flag survives]**; not tested |
 | No navmesh yet, or not a Recast navmesh | The probe reports "not ready"; nothing is cached | `01b` §3 |
 | The generator is recreated by a full rebuild | Fetch it every frame | `NavigationData.cpp:626` |
 | Hashing reads instance data | Only on the game thread, once per cell, at settle time | `01b` §2 |
@@ -221,7 +230,7 @@ Notes:
 
 | C++ | Blueprint |
 |---|---|
-| Everything measured: the policy, the probe, commits, hashing, telemetry, agents, baselines, the director | `OnCellStateChanged` (BlueprintAssignable) and `IsAIReady()` / `GetState()` / `GetContentHash()` (BlueprintCallable), so a designer's AI spawner or StateTree task can wait for a cell without C++. Not used by the benchmark |
+| Everything measured: the policy, the probe, commits, hashing, telemetry, agents, baselines, the director | `OnCellStateChanged` (BlueprintAssignable) and `IsAIReady()` / `GetState()` (BlueprintCallable; a `GetContentHash()` getter is **[not built]**), so a designer's AI spawner or StateTree task can wait for a cell without C++. Not used by the benchmark |
 
 ## 11. How it grows into a production game (not built now)
 
@@ -230,7 +239,7 @@ Notes:
 - **World Partition dynamic navmesh:** navigation ignores dirtiness from streaming for content already in the base navmesh (`NavigationDirtyAreasController.cpp:135–151`), which a commit must respect; to be investigated with a World Partition map.
 - **Dedicated server:** navigation and AI run on the server; the pipeline is server-only. Clients never path.
 - **Persistence and networking:** the content hash becomes a save-game or replication key ("this cell generated the same as before"); only player changes need storing.
-- **Priority commits:** commit the cell nearest to the player first instead of FIFO.
+- **Priority commits:** commit the cell nearest to the player first instead of in registry order.
 - **AI frameworks:** a StateTree task or condition "wait for cell AI-ready" for UE5-SquadQuery-style squads.
 - **GPU content:** GPU instances have no collision or navigation (`01b #2`); a project mixing GPU scatter with AI would need navigation proxies (modifiers or simple collision) committed the same way.
 

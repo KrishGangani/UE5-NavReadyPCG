@@ -5,6 +5,8 @@
 **Domain:** Procedural & runtime generation · navigation · **Difficulty:** ★★★★½ · **Engine:** UE 5.8.4
 
 > **Status: closed early (2026-11-21), by the owner's decision.** Phases 1–4 are done (problem analysis, research in the 5.8.4 engine source, architecture, a skeleton that builds and packages with 0 errors and 0 warnings). Phase 5 delivered the runtime world (S1), the 16-cell workload with a per-cell content hash (S2), the readiness observer and the benchmark harness (S3), and NavReady's commit in its smallest form (configuration `NR`). **What is measured:** determinism (16/16 cells, every run, every build), time to navigable per cell for B0 and NavReady (NR), frame cost and NavReady's own cost, in one short batch. **What is not:** the AI path checks (no measuring agents) and the B1–B3 baselines were cut. Details: [09](Explanation/09_Testing_And_Benchmarks.md).
+>
+> **Checked again on 2026-12-21** (no new features, no new measurements): the editor and game targets build with 0 errors and 0 warnings and all 9 automation tests pass; the docs were corrected where they described parts that were never built ([09, Verification pass](Explanation/09_Testing_And_Benchmarks.md)).
 
 | Phase | 1 Problem | 2 Research | 3 Architecture | 4 Foundation | 5 Implementation | 6 Explanation | 7 Testing | 8 Profiling | 9 Review | 10 Portfolio |
 |---|---|---|---|---|---|---|---|---|---|---|

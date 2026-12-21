@@ -35,7 +35,7 @@ public:
 
 	UPCGComponent* GetPCG() const { return PCG; }
 
-	/** NavReady's view of this cell: its state and the moments it changed (S3: observed only). */
+	/** NavReady's view of this cell: its state and the moments it changed (committed by NavReady in NR, only observed in B0). */
 	UNavReadyCellComponent* GetNavReady() const { return NavReady; }
 
 	/** The cell's volume in world space (the box, not the generated props). */

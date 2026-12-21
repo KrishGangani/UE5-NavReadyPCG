@@ -187,7 +187,7 @@ void UNavReadySubsystem::Tick(float DeltaTime)
 
 		if (Cell.State == ENavReadyCellState::Generated && Generator && CommitsLeft > 0)
 		{
-			// S3 observes only: in the baselines the props reached navigation when PCG spawned them, so the "commit" is the
+			// In the baselines the props reached navigation when PCG spawned them, so there the "commit" is only the
 			// moment NavReady sees the cell generated. The readiness bounds are the cell's content grown by the navmesh's
 			// dirty-area border: every tile a change in the cell can mark dirty, including its neighbours' edge tiles.
 			// (Only once a generator exists: bounds taken without the border would stay too small for good.) The engine

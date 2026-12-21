@@ -259,3 +259,53 @@ All runs: `Tools\s3_checks.bat` through the queue (build both targets → every 
 | SC5 | No worse worst frame | **not measured** cleanly: the max frame of both is the pocket check. p99 `GameThreadTime` is lower in NR (2.3 vs 2.8 ms, ranges don't overlap) |
 | SC6 | NavReady median ≤ 0.05 ms, max ≤ 0.50 ms per frame | ✅ **met** in all runs: median ≤ 0.003 ms, max ≤ 0.45 ms |
 | SC7 | Robust | partly: 16/16 cells reached ready in every run of both configurations; the edge-case tests were not written |
+
+---
+
+## Verification pass (2026-12-21)
+
+**Scope (owner's direction):** confirm that the project works as it stands: it builds clean, the logic is correct, the tests are correct and pass. No new features, no new benchmark campaign. Nothing that was cut on 2026-11-21 was built in this pass.
+
+### Build and tests
+
+One queue job, `Tools\verify.bat` (build the editor target, build the game target, run every `NavReadyPCG.*` automation test):
+
+| Job | Result | What it showed |
+|---|---|---|
+| `20261221_130118_c25de3` | ✅ exit 0, 92.2 s | Editor build `Result: Succeeded`, 16 actions, 39.8 s; game build `Result: Succeeded`, 29 actions, 37.5 s; **0 errors and 0 warnings** in the whole job log. Automation: `Found 9 automation tests based on 'NavReadyPCG'`, **9 of 9 `Result={Success}`** (4 `NavReadyPCG.Cell.*`, 5 `NavReadyPCG.Hash.*`), `TEST COMPLETE. EXIT CODE: 0`; 0 `Error:` and 0 `Warning:` lines in the editor's test log (`NavReadyPCG\Saved\Logs\Tests.log`) |
+
+Toolchain as before: MSVC 14.44.35229, Windows SDK 10.0.22621.0. The only source change in this build is three comments (below), so no behaviour changed since the last benchmark batch.
+
+**Not run in this pass:** packaging, the packaged smoke run and a benchmark batch. The last packaged runs are the ones of 2026-11-21 above (job `20261121_112721_9a0628`). No number in this file is new.
+
+### Review by reading (plugin and game module)
+
+Every source file was read against `02` and `05`. No defect was found that changes a result:
+
+- The cell's transitions and the readiness rule (`NavReadyCell.cpp`) do what the four `Cell` tests assert, and the tests assert the right things: never ready in the commit frame; not ready with no navmesh, a lock, queued areas or dirty tiles; a late "generated" after a reset is ignored; episodes are counted, not frames.
+- The hash tests use values away from rounding boundaries in the fields they perturb. One weak assertion, kept as it is: `NavReadyPCG.Hash.Empty` compares the empty hash with itself, which can't fail.
+- The registry survives a listener that destroys a cell during a broadcast (slot emptied, compacted afterwards). This path has **no automated test**: it is covered only by reading.
+
+**Docs that didn't match the code, corrected in this pass:**
+
+| Where | What was wrong | Now |
+|---|---|---|
+| `NavReadySubsystem.h` (class comment), `NavReadySubsystem.cpp` (one comment), `NRCellActor.h` (one comment) | Still said "S3 only observes", from before the commit existed | Describe the commit as the code does it |
+| `00` status line | "No gameplay code exists yet, and no results exist yet" | The real state: what is built and measured, what is not |
+| `02` | Described as existing: a FIFO commit queue, a `GetContentHash()` Blueprint getter, `nr.Debug`, a warning for content spawned navigation-visible, switching a regenerated cell's components back to navigation-invisible, the CSV stat `CellsQueued`, `ANRAgent`, `UNRBaselineSubsystem` | A note at the top lists what is designed but not built; each place is marked **[not built]**; the stat names are the real ones (`CellsGenerated`, `CellsDirtyWhileReady`) |
+| `05` E1, E3 | Didn't say in which order cells are committed; no entry for `verify.bat` | Registry order stated; `verify.bat` added |
+
+### Deliberately not done (cut on 2026-11-21, still cut)
+
+| Item | Effect on what the project can claim |
+|---|---|
+| S3's one-cell agreement check (`check_probe.py` on a `-NRCells=1` run) | The probe's "ready" moment has not been compared with the engine's own task count |
+| S4: measuring agents, path checks, baselines B1–B3, the baseline capture | SC1 and SC4 not measured; SC3's B1 part not measured; hypotheses H1, H3 and H4 not tested |
+| S5 in full: FIFO commit order, the "flag left on" warning, regeneration handling, the functional edge-case runs (cleanup mid-pipeline, cancelled generation, zero props, flag left on) | SC7 only partly shown (16/16 cells ready in every run). A forced regeneration that keeps its components is a known gap (`02` §8) |
+| S6: `nr.Debug`, per-cell tile counts | No debug view; M7 and H2 not measured |
+| S7: the `nr.CommitsPerFrame` sweep | The default of 1 is not backed by a sweep |
+| Phase 7 edge cases, the 30-minute soak, 64 cells | No stability or scalability evidence beyond the 16-cell runs |
+| Phase 8: the full matrix, a worst frame without the pocket check inside the capture | SC5 not measured cleanly; SC3 stays **not met** on the one short batch (2 runs per configuration) |
+| `08` and `11` | Still stubs |
+
+The success-criteria table above is unchanged: SC2 and SC6 met on the 2026-11-21 batch; SC3 not met; SC1, SC4, SC5 not measured; SC7 partly.
