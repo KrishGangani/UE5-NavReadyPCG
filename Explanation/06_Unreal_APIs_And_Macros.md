@@ -429,3 +429,51 @@
 6. **Common mistakes.** Assuming the flag switch alone rebuilds the navmesh (it didn't, in this project's final batch: `09`).
 7. **Example.** `ISM->SetCanEverAffectNavigation(true); NavSys->AddDirtyArea(ISM->Bounds.GetBox(), ENavigationDirtyFlag::All, TEXT("NavReadyCommit"));`
 8. **In this project.** `UNavReadySubsystem::Tick`, the commit.
+
+---
+
+## APIs used only by the Showcase class (Stage B, media only; `05` Part F)
+
+## 31. `UPROPERTY(Interp)`
+
+1. **What it is.** A specifier that lets a Level Sequence animate the property.
+2. **Why it exists.** Cinematics need to drive gameplay objects without custom code.
+3. **How it works.** A float, bool or integer track writes the property on every evaluated frame.
+4. **When to use it.** Values a shot decides: which cue, how strong the markings are.
+5. **When not to.** Values the game writes itself each tick; the two writers would fight.
+6. **Common mistakes.** A section shorter than the shot: outside it the property returns to its placed value.
+7. **Example.** `UPROPERTY(EditAnywhere, Interp, Category = "Showcase") float MarkingStrength = 1.f;`
+8. **In this project.** The seven cue properties of `ANRShowcaseDirector`, keyed by `ue_build_sequences.py`.
+
+## 32. `ANavigationData::BatchProjectPoints`
+
+1. **What it is.** Projects many points onto the navmesh in one call (`NavigationSystem/Public/NavigationData.h:953`; Recast's version `RecastNavMesh.cpp:2217`).
+2. **Why it exists.** One point per call repeats the set-up of the query every time.
+3. **How it works.** Each `FNavigationProjectionWork` holds a point; afterwards `bResult` says whether navmesh was found inside the extent, and `OutLocation` where.
+4. **When to use it.** Checking a grid or a set of spawn points at once.
+5. **When not to.** One point: `UNavigationSystemV1::ProjectPointToNavigation` is simpler.
+6. **Common mistakes.** A tall extent: it finds the navmesh on top of a rock and reports the ground below as walkable. Asking before the tiles are rebuilt: the answer describes the old world.
+7. **Example.** `TArray<FNavigationProjectionWork> Work; Work.Emplace(Point); NavData->BatchProjectPoints(Work, FVector(5, 5, 20));`
+8. **In this project.** `ReadPoints`: the green points of a cell, read only after NavReady's ready event.
+
+## 33. `UDebugDrawService` and `FCanvasTextItem`
+
+1. **What it is.** A hook that calls you with a canvas after a viewport is drawn, and a text item to put on it.
+2. **Why it exists.** Debug overlays without a HUD class.
+3. **How it works.** `Register(TEXT("Game"), Delegate)` with an engine show flag's name; the handle unregisters it.
+4. **When to use it.** Developer overlays, status lines in a capture.
+5. **When not to.** Player-facing UI (use UMG).
+6. **Common mistakes.** Not unregistering in `EndPlay`; expecting it in a Movie Render Queue render (it doesn't draw there); asking the canvas for its world (it has none: compare the player controller's world).
+7. **Example.** `DrawHandle = UDebugDrawService::Register(TEXT("Game"), FDebugDrawDelegate::CreateUObject(this, &ThisClass::DrawStatus));`
+8. **In this project.** The status panel of the real-time video.
+
+## 34. Instanced meshes with custom data, and `UMaterialInstanceDynamic`
+
+1. **What it is.** `UInstancedStaticMeshComponent::SetNumCustomDataFloats` / `SetCustomData` give every instance its own floats; a dynamic material instance has parameters that code changes at runtime.
+2. **Why it exists.** Thousands of points as actors, or one material per point, would cost far too much.
+3. **How it works.** The material reads the floats with *PerInstanceCustomData*. The range version of `SetCustomData` (`InstancedStaticMeshComponent.h:331`) writes all instances in one call.
+4. **When to use it.** Many identical meshes that differ in a few numbers; one parameter that animates all of them.
+5. **When not to.** Things with their own collision, animation or replication.
+6. **Common mistakes.** Rewriting custom data every frame. Here it changes once per cell; the animation runs through one material parameter.
+7. **Example.** `Points->SetCustomData(0, Count - 1, Data, true); Material->SetScalarParameterValue(TEXT("Sweep"), 0.5f);`
+8. **In this project.** The painted points (`Points`, `PointsMaterial`) and the lamps. The plants' growth uses the related *custom primitive data* (`SetCustomPrimitiveDataFloat`): one number for a whole component, with no material instance at all.

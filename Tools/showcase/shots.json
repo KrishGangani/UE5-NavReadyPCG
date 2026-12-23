@@ -1,0 +1,682 @@
+{
+ "stills": [
+  {
+   "name": "A",
+   "args": [],
+   "cams": [
+    {
+     "name": "P01_trail_wide",
+     "loc": [
+      -6300,
+      -240,
+      190
+     ],
+     "look": [
+      -2600,
+      -120,
+      230
+     ],
+     "focal": 20,
+     "fstop": 5.6,
+     "focus": 1400,
+     "cue": {
+      "time": 40,
+      "after": true,
+      "marks": 0.0,
+      "hiker": -5350
+     }
+    },
+    {
+     "name": "P02_ready_trail",
+     "loc": [
+      -6300,
+      -240,
+      420
+     ],
+     "look": [
+      -3000,
+      -120,
+      60
+     ],
+     "focal": 20,
+     "fstop": 8,
+     "focus": 1600,
+     "cue": {
+      "time": 40,
+      "after": true,
+      "marks": 1.0
+     }
+    },
+    {
+     "name": "P03_ready_front",
+     "loc": [
+      -6400,
+      -200,
+      760
+     ],
+     "look": [
+      -2500,
+      -100,
+      0
+     ],
+     "focal": 22,
+     "fstop": 8,
+     "focus": 2200,
+     "cue": {
+      "time": 4.2,
+      "after": true,
+      "marks": 1.0,
+      "interval": 0.6
+     }
+    },
+    {
+     "name": "P04_before_front",
+     "loc": [
+      -6400,
+      -200,
+      760
+     ],
+     "look": [
+      -2500,
+      -100,
+      0
+     ],
+     "focal": 22,
+     "fstop": 8,
+     "focus": 2200,
+     "cue": {
+      "time": 4.2,
+      "after": false,
+      "marks": 1.0,
+      "interval": 0.6
+     }
+    }
+   ]
+  },
+  {
+   "name": "B",
+   "args": [],
+   "cams": [
+    {
+     "name": "P05_waiting_close",
+     "loc": [
+      -5750,
+      -420,
+      150
+     ],
+     "look": [
+      -4950,
+      -1150,
+      25
+     ],
+     "focal": 24,
+     "fstop": 5.6,
+     "focus": 800,
+     "cue": {
+      "time": 1.75,
+      "after": true,
+      "marks": 1.0
+     }
+    },
+    {
+     "name": "P06_ready_close",
+     "loc": [
+      -5750,
+      -420,
+      150
+     ],
+     "look": [
+      -4950,
+      -1150,
+      25
+     ],
+     "focal": 24,
+     "fstop": 5.6,
+     "focus": 800,
+     "cue": {
+      "time": 6.0,
+      "after": true,
+      "marks": 1.0
+     }
+    },
+    {
+     "name": "P07_high",
+     "loc": [
+      -7200,
+      -300,
+      2300
+     ],
+     "look": [
+      -1500,
+      0,
+      0
+     ],
+     "focal": 22,
+     "fstop": 8,
+     "focus": 4500,
+     "cue": {
+      "time": 5.4,
+      "after": true,
+      "marks": 1.0,
+      "interval": 0.6
+     }
+    },
+    {
+     "name": "P08_top",
+     "loc": [
+      -3950,
+      -240,
+      3300
+     ],
+     "look": [
+      -3949,
+      -240,
+      0
+     ],
+     "focal": 20,
+     "fstop": 8,
+     "focus": 3300,
+     "cue": {
+      "time": 5.6,
+      "after": true,
+      "marks": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "C",
+   "args": [],
+   "cams": [
+    {
+     "name": "P09_undergrowth",
+     "loc": [
+      -4400,
+      -480,
+      62
+     ],
+     "look": [
+      -3500,
+      -820,
+      80
+     ],
+     "focal": 32,
+     "fstop": 2.8,
+     "focus": 420,
+     "cue": {
+      "time": 40,
+      "after": true,
+      "marks": 0.0
+     }
+    },
+    {
+     "name": "P10_lamp",
+     "loc": [
+      -3350,
+      -330,
+      128
+     ],
+     "look": [
+      -2700,
+      -430,
+      112
+     ],
+     "focal": 35,
+     "fstop": 2.8,
+     "focus": 420,
+     "cue": {
+      "time": 40,
+      "after": true,
+      "marks": 0.7
+     }
+    },
+    {
+     "name": "P11_back",
+     "loc": [
+      1200,
+      180,
+      170
+     ],
+     "look": [
+      -2600,
+      -160,
+      150
+     ],
+     "focal": 24,
+     "fstop": 5.6,
+     "focus": 1500,
+     "cue": {
+      "time": 40,
+      "after": true,
+      "marks": 0.0,
+      "hiker": 100
+     }
+    },
+    {
+     "name": "P12_sunside",
+     "loc": [
+      -1700,
+      150,
+      160
+     ],
+     "look": [
+      900,
+      -900,
+      420
+     ],
+     "focal": 20,
+     "fstop": 5.6,
+     "focus": 1500,
+     "cue": {
+      "time": 40,
+      "after": true,
+      "marks": 0.5
+     }
+    }
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "name": "S01_trail",
+   "seconds": 6,
+   "preset": "CFG_Final",
+   "focal": 20,
+   "fstop": 5.6,
+   "focus": 1500,
+   "cue": {
+    "time": 40,
+    "after": true,
+    "marks": 0.0,
+    "hiker": -5500
+   },
+   "keys": [
+    {
+     "t": 0,
+     "loc": [
+      -6500,
+      -250,
+      230
+     ],
+     "look": [
+      -2600,
+      -120,
+      260
+     ]
+    },
+    {
+     "t": 6,
+     "loc": [
+      -6050,
+      -255,
+      190
+     ],
+     "look": [
+      -2600,
+      -120,
+      230
+     ]
+    }
+   ]
+  },
+  {
+   "name": "S02_growth",
+   "seconds": 6,
+   "preset": "CFG_Final",
+   "focal": 20,
+   "fstop": 8,
+   "focus": 2200,
+   "cue": {
+    "time": -0.5,
+    "interval": 0.35,
+    "after": true,
+    "marks": 0.0
+   },
+   "keys": [
+    {
+     "t": 0,
+     "loc": [
+      -7400,
+      -157,
+      430
+     ],
+     "look": [
+      -4800,
+      -300,
+      120
+     ]
+    },
+    {
+     "t": 2,
+     "loc": [
+      -6200,
+      -234,
+      330
+     ],
+     "look": [
+      -3600,
+      -280,
+      130
+     ]
+    },
+    {
+     "t": 4,
+     "loc": [
+      -5000,
+      -269,
+      240
+     ],
+     "look": [
+      -2400,
+      -215,
+      140
+     ]
+    },
+    {
+     "t": 6,
+     "loc": [
+      -3800,
+      -256,
+      185
+     ],
+     "look": [
+      -1200,
+      -117,
+      150
+     ]
+    }
+   ]
+  },
+  {
+   "name": "S03_before",
+   "seconds": 7,
+   "preset": "CFG_Final",
+   "focal": 22,
+   "fstop": 8,
+   "focus": 2200,
+   "cue": {
+    "time": 0.4,
+    "interval": 0.7,
+    "after": false,
+    "marks": 1
+   },
+   "keys": [
+    {
+     "t": 0,
+     "loc": [
+      -6500,
+      -210,
+      780
+     ],
+     "look": [
+      -3000,
+      -110,
+      0
+     ]
+    },
+    {
+     "t": 7,
+     "loc": [
+      -6250,
+      -205,
+      720
+     ],
+     "look": [
+      -3000,
+      -110,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "S04_after",
+   "seconds": 7,
+   "preset": "CFG_Final",
+   "focal": 22,
+   "fstop": 8,
+   "focus": 2200,
+   "cue": {
+    "time": 0.4,
+    "interval": 0.7,
+    "after": true,
+    "marks": 1
+   },
+   "keys": [
+    {
+     "t": 0,
+     "loc": [
+      -6500,
+      -210,
+      780
+     ],
+     "look": [
+      -3000,
+      -110,
+      0
+     ]
+    },
+    {
+     "t": 7,
+     "loc": [
+      -6250,
+      -205,
+      720
+     ],
+     "look": [
+      -3000,
+      -110,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "S05_close",
+   "seconds": 6,
+   "preset": "CFG_Final",
+   "focal": 24,
+   "fstop": 5.6,
+   "focus": 850,
+   "cue": {
+    "time": 0.5,
+    "interval": 2.0,
+    "after": true,
+    "marks": 1
+   },
+   "keys": [
+    {
+     "t": 0,
+     "loc": [
+      -5850,
+      -390,
+      165
+     ],
+     "look": [
+      -4950,
+      -1150,
+      25
+     ]
+    },
+    {
+     "t": 6,
+     "loc": [
+      -5680,
+      -450,
+      145
+     ],
+     "look": [
+      -4950,
+      -1150,
+      25
+     ]
+    }
+   ]
+  },
+  {
+   "name": "S06_high",
+   "seconds": 6,
+   "preset": "CFG_Final",
+   "focal": 22,
+   "fstop": 8,
+   "focus": 4500,
+   "cue": {
+    "time": 3.0,
+    "interval": 0.8,
+    "after": true,
+    "marks": 1
+   },
+   "keys": [
+    {
+     "t": 0,
+     "loc": [
+      -7300,
+      -300,
+      2150
+     ],
+     "look": [
+      -1700,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 6,
+     "loc": [
+      -6900,
+      -290,
+      2350
+     ],
+     "look": [
+      -1700,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "S07_light",
+   "seconds": 6,
+   "preset": "CFG_Final",
+   "focal": 28,
+   "fstop": 4,
+   "focus": 700,
+   "cue": {
+    "time": 40,
+    "after": true,
+    "marks": 0.0
+   },
+   "keys": [
+    {
+     "t": 0,
+     "loc": [
+      -4600,
+      -330,
+      85
+     ],
+     "look": [
+      -3300,
+      -900,
+      140
+     ]
+    },
+    {
+     "t": 6,
+     "loc": [
+      -4350,
+      -390,
+      95
+     ],
+     "look": [
+      -3100,
+      -920,
+      150
+     ]
+    }
+   ]
+  },
+  {
+   "name": "S08_lamps",
+   "seconds": 8,
+   "preset": "CFG_Final",
+   "focal": 28,
+   "fstop": 4,
+   "focus": 520,
+   "cue": {
+    "time": 3.0,
+    "interval": 1.4,
+    "after": true,
+    "marks": 0.8,
+    "hiker": -5200
+   },
+   "keys": [
+    {
+     "t": 0,
+     "loc": [
+      -5720,
+      -248,
+      185
+     ],
+     "look": [
+      -5200,
+      -296,
+      118
+     ]
+    },
+    {
+     "t": 2,
+     "loc": [
+      -5120,
+      -262,
+      185
+     ],
+     "look": [
+      -4600,
+      -300,
+      118
+     ]
+    },
+    {
+     "t": 4,
+     "loc": [
+      -4520,
+      -264,
+      185
+     ],
+     "look": [
+      -4000,
+      -292,
+      118
+     ]
+    },
+    {
+     "t": 6,
+     "loc": [
+      -3920,
+      -255,
+      185
+     ],
+     "look": [
+      -3400,
+      -272,
+      118
+     ]
+    },
+    {
+     "t": 8,
+     "loc": [
+      -3320,
+      -233,
+      185
+     ],
+     "look": [
+      -2800,
+      -241,
+      118
+     ]
+    }
+   ]
+  }
+ ]
+}

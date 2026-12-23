@@ -76,3 +76,18 @@
 | Expecting GPU-spawned PCG instances to block AI | GPU and componentless instances have no collision and no navigation | Out of scope; use CPU spawning (or navigation proxies) for anything AI must respect | `01b #2` |
 | Measuring "time-to-navigable" in game time under `-deterministic` | Tile builds run in real time on worker threads; fixed-step game time says nothing about them | Wall-clock timestamps (`FPlatformTime::Seconds()`) | `01b` B-1 |
 | Launching timed runs with `cmd /c start /wait /affinity` | The exit code is always 0, so a crashed run looks fine | Pin the batch script itself once (`pin_self`), then `subprocess.Popen` + timeout + kill in `finally`; children inherit the mask (`05` A9) | UE5-TestTrust |
+
+## Showcase media mistakes (Stage B, media only)
+
+G-1 and G-2 were avoided; the others happened while the Showcase was made.
+
+| # | Mistake | How you notice it | How to prevent it | How to debug it |
+|---|---|---|---|---|
+| G-1 | **Showing a live Showcase value as a result**, or letting the walking mannequin look like a tested AI | A caption quotes a number that is not in `09` | Numbers in captions and cards come only from the bench batch; every text that shows the mannequin calls it scenery | Search `annotations.json`, `fiverr_kit.json`, `make_videos.py` and the upload-kit texts for numbers, and look each one up |
+| G-2 | **Letting the bench package cook the Showcase** | The bench package grows by gigabytes | `Tools\package.bat` names its map (`05` Part G) | Compare the `Build\` fingerprint before and after (`09`, Stage B) |
+| G-3 | **Making `this` const where the engine isn't** | `error C2663: … no overloaded function has valid conversion for 'this' pointer`: `GetDefaultNavDataInstance` is not a const function | Keep the navigation system pointer non-const, also in a function that only reads | The compiler names the call |
+| G-4 | **Asking for an editor subsystem in a commandlet** | `get_editor_subsystem(StaticMeshEditorSubsystem)` returns `None`, and the import stops half-way | Write the simple collision through the body set-up (`agg_geom`); it needs no open editor | The Python error names the line; look at what the call before it returned |
+| G-5 | **Leaving imported textures unsaved** | The next script finds no colour maps, although the import log says "ok" | An asset made by a script lives in memory until it is saved: save the whole folder at the end | List the `.uasset` files on disk, not the log |
+| G-6 | **Trusting an imported mesh's name** | The trunk boxes were given to no tree: the meshes are called `NurbsPath_004`, the tree's name is only in the folder and in the file's nodes | Match the asset's path, or read the names from the glTF file (`node_names` in `ue_build_scene.py`) | The import report lists every mesh with its collision |
+| G-7 | **`if errorlevel 1` with an editor commandlet** | The scene script ran after the import had failed | A failed commandlet can return a negative code, which `if errorlevel 1` doesn't see. Use `\|\| exit /b 1` (same trap as in S2) | Print `%ERRORLEVEL%` after the step |
+| G-8 | **Naming the cause of a slow frame before measuring it** | One slow frame for each new cell in the real-time probes. The first suspect was the showcase's own `SetMaterial` calls on the new content; they were replaced by one number per component (`SetCustomPrimitiveDataFloat`), and the slow frames stayed | Put a CSV stat around your own code first (`NRShowcase/GameThread/Director`). It showed at most 1.2 ms on a quiet PC; the time is in PCG's own tick while the cell is generating (`08`) | In the slow frames, compare your stat, the plugin's (`NavReady`), `NavReady/CellsGenerating` and the engine's `Tickables` |

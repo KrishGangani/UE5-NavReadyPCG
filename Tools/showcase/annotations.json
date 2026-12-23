@@ -1,0 +1,105 @@
+{
+ "project": "NavReadyPCG",
+ "accent": "#78E8A0",
+ "out_dir": "../../Portfolio/Screenshots/Annotated",
+ "shots": [
+  {
+   "input": "../../Portfolio/Screenshots/Raw/02_ready_trail.png",
+   "name": "01_overview_annotated",
+   "kicker": "Unreal Engine 5.8  ·  C++  ·  PCG and navigation",
+   "title": "The forest says when it is ready.",
+   "body": "PCG fills the cells beside the trail while the game runs. A lamp turns green when that cell's own navigation has been rebuilt. Bench, 16 cells:",
+   "metrics": [
+    {
+     "value": "16 / 16",
+     "label": "cells with the same content, every run"
+    },
+    {
+     "value": "0.003 ms",
+     "label": "own cost per frame, median"
+    }
+   ],
+   "position": "bottom-left",
+   "shade": [
+    0.6,
+    240
+   ]
+  },
+  {
+   "input": "../../Portfolio/Screenshots/Raw/04_before_front.png",
+   "name": "02_problem_annotated",
+   "kicker": "The problem  ·  uncoordinated runtime PCG (B0)",
+   "title": "Content first. Navigation some time later.",
+   "body": "Amber: still waiting. Red: the old navmesh calls it walkable, but something stands there now. The engine has no signal for one region, so the lamps stay dark.",
+   "position": "bottom-left",
+   "shade": [
+    0.6,
+    240
+   ]
+  },
+  {
+   "input": "../../Portfolio/Screenshots/Raw/03_ready_front.png",
+   "name": "03_after_annotated",
+   "kicker": "The solution  ·  one handshake per cell",
+   "title": "Generate, commit, rebuild, ready.",
+   "body": "Green dots are read back from the rebuilt navmesh after the cell's ready event. Gaps are rocks, stumps and saplings. Cells further on are still waiting.",
+   "position": "bottom-left",
+   "shade": [
+    0.6,
+    240
+   ]
+  },
+  {
+   "input": "../../Portfolio/Screenshots/Raw/06_ready_close.png",
+   "name": "04_cell_annotated",
+   "kicker": "One cell  ·  what \"ready\" means",
+   "title": "Its own tiles, not the whole world.",
+   "body": "NavReady watches only the navmesh tiles under this cell. When none is waiting or building, it hashes the content and fires the cell's event.",
+   "metrics": [
+    {
+     "value": "0.45 ms",
+     "label": "own cost, worst frame on the bench"
+    }
+   ],
+   "position": "bottom-left",
+   "shade": [
+    0.6,
+    240
+   ]
+  },
+  {
+   "input": "../../Portfolio/Screenshots/Raw/08_top.png",
+   "name": "05_map_annotated",
+   "kicker": "Seen from above  ·  cells in every state",
+   "title": "Each cell on its own clock.",
+   "body": "Green cells are ready while their neighbours still wait. The picture holds the wait for 2.2 s to show it; on the bench it is a few hundredths of a second.",
+   "position": "bottom-left",
+   "shade": [
+    0.6,
+    240
+   ]
+  },
+  {
+   "input": "../../Portfolio/Screenshots/Raw/07_high.png",
+   "name": "06_honest_annotated",
+   "kicker": "Honest limits  ·  what was not reached",
+   "title": "It tells you when. It is not faster.",
+   "body": "Cells become navigable later than with uncoordinated PCG, so that target is missed. The project has no AI agents: path failures were not measured.",
+   "metrics": [
+    {
+     "value": "20.4 → 36.1 ms",
+     "label": "time to navigable, median"
+    },
+    {
+     "value": "Not measured",
+     "label": "AI path failures"
+    }
+   ],
+   "position": "bottom-left",
+   "shade": [
+    0.6,
+    240
+   ]
+  }
+ ]
+}

@@ -30,3 +30,10 @@ Benchmarks/*_console.txt
 # Parked code or doc drafts (never committed; survives a reboot, unlike the shared scratchpad).
 _wip/
 Portfolio/
+
+# Showcase (media only): the art, the map built from it, its package and the renders. Rebuilt from
+# Tools/assets_manifest.json and Tools/showcase/. Never commit.
+NavReadyPCG/ArtSource/
+NavReadyPCG/Content/*
+!NavReadyPCG/Content/.gitkeep
+Build_Showcase/

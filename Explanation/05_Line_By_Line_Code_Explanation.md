@@ -9,6 +9,8 @@
 | C | S2 (content and the determinism hash) | `NavReadyContentHash` and its tests (plugin), `NRGraphFactory` (extended), `NRBenchmarkSubsystem` (S2 version), `NavReadyPCG.Build.cs`, `Tools\run_game.bat`, `run_tests.bat`, `s2_checks.bat`, `compare_hashes.py` |
 | D | S3 (readiness observer and harness) | `NavReadyCell`, `NavReadyCellComponent`, `NavReadySubsystem` and their tests (plugin), `NRCellActor` and `NRBenchmarkSubsystem` (S3 changes), `Tools\csv_stats.py`, `run_bench.py`, `check_probe.py`, `s3_checks.bat`, `cpu_affinity.py` |
 | E | S5, final (owner's scope cut) | the NavReady commit, the hash at settle, configuration `NR`, `Tools\s5_checks.bat` |
+| F | Stage B, media only (Showcase class) | `NRShowcaseDirector.h/.cpp` |
+| G | Stage B, media only (pipeline) | `Tools\fetch_assets.py`, `annotate.py`, `fiverr_kit.py`, `package.bat` (changed), `Tools\showcase\*` |
 
 ---
 
@@ -575,3 +577,79 @@ Pure tests on hand-made transforms: no world, no PCG. Run with `Tools\run_tests.
 | `run_bench.py`: `CONFIGS` `B0` and `NR` | The short comparison batch |
 | `s5_checks.bat` | Builds, every `NavReadyPCG.*` test, package, and `run_bench.py --configs "B0,NR" --runs 2` (priming + 2 interleaved runs each). The configuration list is **quoted**: cmd also splits arguments at commas, and the first final job stopped on exactly that (`07`) |
 | `verify.bat` (added 2026-12-21) | The quick check: builds the editor and game targets and runs every `NavReadyPCG.*` test, in one queue job. No packaging and no benchmark run. Same `:step` helper and the same `if %ERRORLEVEL% neq 0 exit /b %ERRORLEVEL%` after every step as `s5_checks.bat` (`07`: the exit-code traps) |
+
+---
+
+## Part F · The Showcase class (Stage B, media only)
+
+`ANRShowcaseDirector` exists for the videos and stills. The plugin, the bench subsystem, the graph factory and the cell actor are **unchanged**: the director uses them from outside, like any game would. It runs only when the Showcase map is open; the bench map never contains it.
+
+### F1. `NRShowcaseDirector.h`
+
+| Lines | Why they are there, and what happens without them |
+|---|---|
+| `#pragma once`, `GameFramework/Actor.h`, `NavReadyCell.h` | Included once per file; the base class; `ENavReadyCellState`, which a function takes by value and so needs in full |
+| `class ANRCellActor;` and the other forward declarations | The header only holds pointers to these types. A forward declaration keeps their headers out of every file that includes this one |
+| `USTRUCT() struct FNRShowcaseScatter` with `Mesh`, `Places` | One mesh and where its copies stand. A struct with `GENERATED_BODY()` and `UPROPERTY` fields is saved with the map and visible to the garbage collector. The scene script fills the array |
+| `USTRUCT() struct FNRShowcaseCell` | Everything the director keeps for one cell. The object pointers are `UPROPERTY(Transient)`: referenced, so the garbage collector keeps them, but never saved |
+| `DueTime`, `ShownFrom`, `ReadyMs` as `double` | Schedule time in seconds; when this cell's picture starts; this run's own wait. `double`, because time only grows and `float` loses precision |
+| `bContentFound`, `bReady`, `bPointsStale`, `bPointsRead`, `bGrown` | Plain facts about the cell. `bPointsStale` separates "NavReady says ready" from "the points were read back", because reading is limited to one cell per frame |
+| `UPROPERTY(EditAnywhere, Interp, …)` on seven values | `Interp` lets a Level Sequence key them (`06` §31). They are what a shot decides: which cue, from which moment, B0 or NavReady, how bright the points are, how fast cells follow each other, where the hiker starts |
+| `CellSize = 1976.f`, `Columns = 6`, `TrailHalfWidth = 300.f` | 1976 cm is the bench's cell side (two navmesh tiles of 988 cm), so a cell here does the same navigation work per area. Six columns on two sides give 12 cells. 300 cm on each side keep the trail free |
+| `TrailSwing`, `TrailWave` | The trail's centre line, `Y = 300 × sin(X / 3000)`. `Tools\showcase\layout.py` holds the same formula for the terrain; if one changes, the other must |
+| `CellMeshes`, `Spacing`, `Jitter`, `BaseSeed` | What goes into the project's own graph. PCG picks each mesh with equal probability, so a mesh listed twice is twice as common |
+| `HoldSeconds = 2.2f` | The display delay. The real wait is one or two frames, which nobody can see. The green picture starts this long after the content appears. It changes nothing that is measured |
+| private functions and `UPROPERTY(Transient) UPCGGraph` pointers | One graph per mode, because the graph itself says whether the props are visible to navigation |
+
+### F2. `NRShowcaseDirector.cpp`
+
+**`BeginPlay`.** Checks that the scene script has set the actor up, builds the two graphs with `NRGraphFactory::BuildRockFieldGraph` (the bench's function; only the meshes, spacing and jitter differ), subscribes to `UNavReadySubsystem::OnAnyCellStateChanged`, then builds ground, cells and scenery. The hiker gets one looping clip; its root motion is ignored, and its speed is read from the clip, so the feet don't slide.
+
+**`BuildGround`.** The same three pieces as the bench arena: a box that collides, a bounds volume with a real box component, and an `APCGWorldActor`. `bDynamicObstacle = false` makes the box walkable ground instead of a hole. The visible terrain has no collision; it is flat where the cells are.
+
+**`WaitForNavmesh`.** Runs once, in the first tick. It ticks the navigation system in a loop and sleeps 5 ms between the steps until the bare ground's navmesh is complete (five idle ticks in a row, and a point in the middle can be projected). This blocks the game on purpose: a shot must not start on half a navmesh. A game would never do this.
+
+**`CreateCells`.** For each cell: its centre beside the trail, a grid of points every 45 cm as one instanced mesh with five floats per instance (walkable before, walkable after, distance from the middle, a random number, "is at the edge"), and a post with a lamp and a small light at the trail. `SetUsingAbsoluteLocation(true)` matters: the actor is also the live camera and moves; without it all points would move with the camera.
+
+**`PlantScatter`.** The forest around the cells: instanced meshes without collision and without navigation, so they cannot change any navmesh tile. They, the posts, the hiker and the generated plants are kept out of the distance field scene (`bAffectDistanceFieldLighting = false`): updating it for things that move or appear costs GPU time and adds nothing to this picture.
+
+**`Restart` and `SpawnCell`.** A new cue destroys all cell actors. PCG removes their content, and NavReady forgets them when their component ends play. `SpawnCell` then creates the bench's `ANRCellActor` exactly as the bench does: deferred, configured with graph, seed (`BaseSeed × 100 + Index`), size and radius, then finished.
+
+**`HandleStateChanged`.** The heart of it. `Generated`: the content exists, find its components (`FindContent`) and start the cell's picture. `AIReady`: NavReady's own event; note the wait (`ReadyTime − GeneratedTime`) and mark the points of this cell, and of ready neighbours it touches, as stale. In B0 the same event arrives, because the plugin also observes B0 on the bench; the picture then shows no signal, since a B0 game would have none.
+
+**`FindContent` and `SetGrow`.** Each generated component gets one number, custom primitive data 0, which its material reads as "how far sunk"; so the plants rise from the ground in 1.3 s without any new material. The first version gave every material slot a dynamic copy instead. That is needless work, but it was not the cause of the slow frames, as first assumed (`07` G-8). PCG has placed them all at once; the growth is a picture only. Collision and navmesh are complete from the first moment.
+
+**`ReadPoints`.** Asks the navmesh about every point of the cell in one call, `BatchProjectPoints` (`06` §32), with the bench's pocket-check extent (5 × 5 × 20 cm). A point that cannot be projected is blocked. So the green picture is read back from the rebuilt navmesh and not calculated from the props. The log line gives the count of blocked points: 0 blocked points would mean that the props never reached navigation.
+
+**`Tick`.** Waits for the navmesh once, advances the live schedule, restarts on a new `CueSerial`, creates the cells that are due, reads at most one cell's points, and updates every cell's picture. Cells that are due *before* a shot's first frame are created during the warm-up, so a shot can start in the middle of the action.
+
+**`UpdateCell`.** Turns a cell's age into five material values and a lamp: `Reveal` (amber points appear), `Sweep` (the green runs outwards from the middle once the points are read **and** `HoldSeconds` are over), `Strength`, and the colour afterwards. In B0 the points turn grey and the lamp stays dark.
+
+**`UpdateHiker`.** Position = start + speed × time along the trail's formula. No path finding, no AI: scenery.
+
+**`UpdateLive` and `DrawStatus`.** Only with `-NRShowcaseLive`. Every `-NRShowcaseCycle` seconds the forest starts again. `-NRShowcaseSwitch` is the first round that uses NavReady: 0 gives a NavReady run, a large number a B0 run. The camera moves out and back once per round, so two runs show the same picture at the same moment. `-NRShowcaseTrees`, `-NRShowcasePlants`, `-NRShowcaseReach`, `-NRShowcaseNoPlantShadows` and `-NRShowcaseSway` thin the scenery around the cells for a recording, because the GPU could not draw the full forest at 60 fps. They act in a live take only and never change what PCG puts into a cell; the film and the stills use the full forest. The status panel is drawn through `UDebugDrawService` (`06` §33) and says on screen that its values are illustrative and that the wait is held for 2.2 s.
+
+**What a reviewer would flag.** The director does several jobs (schedule, picture, live camera) in one class of about 600 lines. For media code that is thrown away with the map this is acceptable; in a game the points overlay would be its own debug component (`12`). `UpdateCell` writes material values every frame even when nothing changes, which costs little for 12 cells and would not scale to hundreds.
+
+---
+
+## Part G · The Showcase media pipeline (Stage B)
+
+Everything is a script, so the map, the renders and the videos can be made again. The art and the map stay out of git (`.gitignore`); `CREDITS.md` names every asset.
+
+| File | What it does, and why |
+|---|---|
+| `Tools\fetch_assets.py`, `assets_manifest.json`, `assets_lock.json` | Downloads the CC0 art and audio into `ArtSource\` and checks each file against a pinned SHA-256. Refuses any other licence. `"maps"` also fetches the plants' separate opacity PNGs |
+| `showcase\copy_mannequins.py` | Copies Epic's mannequin and one walk clip from the engine's template folder |
+| `showcase\layout.py`, `make_terrain.py` | The trail's shape and the terrain's height as formulas, and the terrain mesh made from them. Flat where the cells are, rising around them |
+| `showcase\ue_python.bat` | Runs one editor Python script without a window. The editor plugins it needs are switched on for that process only, so the `.uproject` and the bench build stay as they were |
+| `showcase\ue_import_assets.py` | Imports the glTF models (Nanite on) and textures. Trunks and rocks get simple collision, because they must block the navmesh; ferns, grass and twigs get none. Writes a report of all meshes |
+| `showcase\ue_build_scene.py` | Builds all materials and the map from nothing: terrain, scatter, light, fog, camera settings, director |
+| `showcase\shots.json`, `ue_build_sequences.py` | Cameras, lenses and cues → Level Sequences and render presets. Every still is a 2-frame cut with its own warm-up. Stills: 3840×2160, 16 samples; film: 2560×1440, 30 fps, 8 temporal samples |
+| `showcase\run_mrq.py`, `render_shots.py` | One Movie Render Queue run per shot. Mesh distance fields are switched on for this process only; memory settings keep 4K inside the GPU's 8 GB, and `r.Shadow.Virtual.Cache=0` stops shadow pages from surviving a camera cut |
+| `showcase\package_showcase.bat` | The Showcase as its own build in `Build_Showcase\`. `Tools\package.bat` now names the bench map (`-MapsToCook=`), so the bench package can never pick up the art |
+| `showcase\capture_gameplay.py`, `measure_repeats.py` | Probes the packaged game's GPU time, records two runs (B0, NavReady) in a window of exactly 1920×1080, and counts repeated frames (`08`) |
+| `showcase\make_stills.py`, `Tools\annotate.py`, `annotations.json` | Raw stills, captioned stills, the before/after card |
+| `showcase\make_videos.py` | Cards, captions, the 60 fps timing of the capture, the gameplay video and the film. Stops if the film isn't 60–68 s long |
+| `showcase\make_charts.py` | Charts from the committed summary and raw captures. No result is typed in |
+| `Tools\fiverr_kit.py`, `showcase\fiverr_kit.json` | The upload kit (images, the film at 1080p under 50 MB, the PDF) and its check |

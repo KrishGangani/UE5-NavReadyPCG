@@ -10,7 +10,7 @@
 
 | Phase | 1 Problem | 2 Research | 3 Architecture | 4 Foundation | 5 Implementation | 6 Explanation | 7 Testing | 8 Profiling | 9 Review | 10 Portfolio |
 |---|---|---|---|---|---|---|---|---|---|---|
-| State | ✓ | ✓ | ✓ final | ✓ | closed early: S1–S3 ✓, S5 minimal ✓, S4/S6/S7 cut | ✓ for the final code | partial | one short batch | — | partial (no video) |
+| State | ✓ | ✓ | ✓ final | ✓ | closed early: S1–S3 ✓, S5 minimal ✓, S4/S6/S7 cut | ✓ for the final code | partial | one short batch | — | ✓ (Showcase media, 2026-12-23) |
 
 ---
 
@@ -37,11 +37,29 @@ A per-cell handshake between PCG and navigation: **generate → commit → rebui
 
 It is compared against four baselines in the same build: uncoordinated (B0), the lock workaround with default arguments (B1), the lock released with `NoRebuild` (B2), and a global readiness gate (B3). Details: [Explanation/02_System_Architecture.md](Explanation/02_System_Architecture.md).
 
+## Showcase
+
+![A forest trail in morning mist; the lamps and dots along it are green where navigation is ready](Media/Screenshots/Annotated/01_overview_annotated_web.jpg)
+
+| Before: content appears, nothing says it is ready | After: every cell reports |
+|---|---|
+| ![](Media/Screenshots/Raw/04_before_front_web.jpg) | ![](Media/Screenshots/Raw/03_ready_front_web.jpg) |
+
+A forest trail on a misty morning. The rocks, stumps, ferns and saplings in the twelve cells beside it are placed while the scene runs, by the project's own PCG graph and cell actor, and reported by the unchanged plugin. It is a separate map with one director class ([05, Part F](Explanation/05_Line_By_Line_Code_Explanation.md)); the bench map and the bench package don't contain it.
+- **Amber dots:** the cell has new content and its navigation is not ready. **Red dots:** the old navmesh calls this point walkable, but something stands there now. **Green dots:** read back from the rebuilt navmesh after the cell's ready event. Without NavReady the dots turn **grey** instead: the navmesh is right again, but nothing says so.
+- **Lamps at the trail:** each cell's own signal. Without NavReady they stay dark.
+- **Videos:** `NavReadyPCG_Cinematic_1440p.mp4` (2560×1440, 30 fps: Movie Render Queue shots and the bench card) and `NavReadyPCG_Gameplay_1080p60.mp4` (two real-time runs of the same schedule, B0 and then NavReady, joined with a cut). For the real-time runs the scenery forest around the cells is thinned to hold 60 fps while recording; the film and the stills show the full forest.
+- **Stills:** 12 at 3840×2160 (16 samples), 6 of them annotated; the 1920 px copies are in [Media/Screenshots](Media/README.md).
+
+**Honesty note.** The Showcase is for show and measures nothing. The real wait is one or two frames, so the picture holds it for 2.2 s to make it visible, and the plants' growth is slowed down in the same way. The project has **no AI agents**: the walking mannequin follows a fixed line and is scenery. Every number in a caption or card is copied from the bench batch below (`2026-11-21_112845_final`) or from the determinism runs; the values on screen in the real-time video are that run's own and are labelled illustrative. How the recording was checked: [08](Explanation/08_Debugging_And_Profiling.md); every job and render time: [09, Stage B](Explanation/09_Testing_And_Benchmarks.md#stage-b--showcase-media-2026-12-23-media-only-no-result-changed). Art and audio credits: [CREDITS.md](CREDITS.md).
+
 ## Main Unreal Engine technologies
 
 PCG runtime generation (the framework is Production-Ready since 5.7; this project uses only its CPU path: runtime scheduler, Create Points Grid, Transform Points, Static Mesh Spawner, none of them labelled Beta or Experimental) · `UNavigationSystemV1` dirty areas and build locks · Recast navmesh (`Dynamic`) and its per-area tile query · `UTickableWorldSubsystem`, `UActorComponent`, delegates · CSV profiler, Unreal Insights. The PCG features labelled Beta or Experimental in 5.8 (GPU processing, the GPU spawner, componentless generation, the interop plugins) are listed in [01b §7](Explanation/01b_Research_Findings.md).
 
 ## Architecture diagram
+
+![One cell, without coordination and with NavReady](Media/architecture.png)
 
 Final (v1.0): [Explanation/02_System_Architecture.md](Explanation/02_System_Architecture.md) §5–6 (mermaid), with the cell state machine in §2.
 
@@ -77,6 +95,10 @@ Why NR is slower to navigable (inferred, `09`): B0's props dirty their tiles whi
 
 **Engine finding on the way:** making an instanced static mesh that already has its instances navigation-relevant (`SetCanEverAffectNavigation(true)`) registers it **without dirtying its area**, because ISMs expect per-instance updates (`InstancedStaticMesh.cpp:5513–5519`). The first NR runs had no props in the navmesh at all; NavReady now marks the area itself (`AddDirtyArea`).
 
+![Time to navigable, B0 against NavReady, with the missed targets](Media/time_to_navigable.png)
+
+![Cost per frame](Media/frame_cost.png)
+
 ![B0: generation start to navigation-ready, per cell](Media/b0_time_to_navigable.svg)
 
 ## Existing work it is compared against
@@ -107,8 +129,8 @@ The UE project is in [NavReadyPCG/](NavReadyPCG/) (UE 5.8.4, C++):
 | [02_System_Architecture](Explanation/02_System_Architecture.md) | Final v1.0: modules, classes, the cell pipeline, per-frame flow, safety rules, rejected alternatives |
 | [03_Implementation_Roadmap](Explanation/03_Implementation_Roadmap.md) | The small, ordered build steps; baselines captured before the pipeline exists |
 | [04](Explanation/04_CPP_Fundamentals.md) · [05](Explanation/05_Line_By_Line_Code_Explanation.md) · [06](Explanation/06_Unreal_APIs_And_Macros.md) · [07](Explanation/07_Common_Mistakes.md) | C++ fundamentals, line-by-line code, APIs and macros, common mistakes. Written step by step with the code (current to the final code) |
-| [09](Explanation/09_Testing_And_Benchmarks.md) | Every check and benchmark batch so far |
-| [08](Explanation/08_Debugging_And_Profiling.md) · [10](Explanation/10_Interview_Questions.md) · [11](Explanation/11_Optimization_Decisions.md) · [12](Explanation/12_Future_Scalability.md) | Debugging and profiling, interview questions, optimisation decisions, future scalability. 08 and 11 not written; 10 and 12 written |
+| [09](Explanation/09_Testing_And_Benchmarks.md) | Every check and benchmark batch so far, and the Showcase jobs (Stage B) |
+| [08](Explanation/08_Debugging_And_Profiling.md) · [10](Explanation/10_Interview_Questions.md) · [11](Explanation/11_Optimization_Decisions.md) · [12](Explanation/12_Future_Scalability.md) | Debugging and profiling, interview questions, optimisation decisions, future scalability. 08, 10 and 12 written; 11 not written |
 | [Phase2_Raw_Notes/](Explanation/Phase2_Raw_Notes/README.md) | The audit trail behind 01b |
 | [Research/](Explanation/Research/) | The portfolio-wide research this project draws on: job market, technical challenges, existing solutions, local engine verification |
 
@@ -119,8 +141,8 @@ P08_NavReadyPCG\
 ├── README.md        ← this page
 ├── Explanation\     ← 00–12, Phase 2 raw notes, research copies
 ├── Benchmarks\      ← Raw\ + Summaries\, and the run protocol
-├── Media\           ← diagrams, screenshots, demo video
-├── Tools\           ← build, package, smoke and check scripts; CPU pinning; (S3) statistics and run scripts
+├── Media\           ← charts, Showcase screenshots, index of the videos
+├── Tools\           ← build, package, smoke and check scripts; CPU pinning; statistics and run scripts; showcase\ (media pipeline)
 └── NavReadyPCG\     ← the Unreal Engine project (.uproject, Source, Plugins, Config, Content)
 ```
 

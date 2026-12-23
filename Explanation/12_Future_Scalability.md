@@ -13,3 +13,9 @@ What it would take to grow NavReady beyond this project's 16 non-partitioned cel
 | **Persistence** | The content hash identifies a cell's content, so cached navigation or a cached "ready" state can be keyed by it | Medium |
 | **StateTree / AI frameworks** | A StateTree condition or a Smart Object availability tied to `IsAIReady()` / `OnCellStateChanged` | Low |
 | **Engine upgrades** | Re-verify the PCG component delegates, `SetCanEverAffectNavigation` on generated ISMs, `HasDirtyTiles(FBox)` and `GrowBoundingBox`, `RECAST_ASYNC_REBUILDING`, and the tick order (navigation before the tick groups) | The plugin's `static_assert`s and unit tests catch part of it; the rest is the `09` checks |
+
+## The Showcase (Stage B, media only)
+
+The forest is not a step towards production; it only makes the signal visible. Two of its parts would be useful beyond it:
+- **The points on the ground** (`ANRShowcaseDirector::ReadPoints` and its material) are close to the debug view that step S6 planned but didn't build. As a debug component they would show the readiness of any cell, not only on this map.
+- **Reading the navmesh back after the event** is a check the bench does only at the end of a run. Done per cell, it would test the ready signal itself: no point under a prop may be walkable once the cell says "ready".

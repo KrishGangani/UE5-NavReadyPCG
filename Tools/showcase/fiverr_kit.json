@@ -1,0 +1,54 @@
+{
+ "project": "NavReadyPCG",
+ "accent": "#78E8A0",
+ "out_dir": "../../Portfolio/Fiverr",
+ "images": [
+  {
+   "input": "../../_wip/cover_source.png",
+   "name": "01_cover",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "kicker": "Unreal Engine 5 · C++ · PCG",
+   "title": "NavReadyPCG",
+   "subtitle": "Generated worlds that say when they are ready",
+   "metrics": [
+    {
+     "value": "16 / 16",
+     "label": "cells identical, every run"
+    },
+    {
+     "value": "0.003 ms",
+     "label": "own cost per frame, median"
+    }
+   ]
+  },
+  {
+   "input": "../../Portfolio/Screenshots/Annotated/09_before_after.png",
+   "name": "02_before_after",
+   "focus": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "input": "../../Portfolio/Screenshots/Raw/06_ready_close.png",
+   "name": "03_ready_cell",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "caption": "Green: read back from the rebuilt navmesh of this one cell"
+  },
+  {
+   "input": "../../Portfolio/Screenshots/Raw/01_trail_wide.png",
+   "name": "04_forest",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "caption": "PCG fills the cells beside the trail at runtime. Art: Poly Haven"
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "dest": "../NavReadyPCG/ArtSource",
+ "assets": [
+  {"source": "polyhaven", "id": "kloofendal_misty_morning_puresky", "kind": "hdri", "res": "4k", "format": "hdr"},
+  {"source": "polyhaven", "id": "forest_ground_04", "kind": "texture", "res": "4k", "format": "gltf"},
+  {"source": "polyhaven", "id": "forest_leaves_04", "kind": "texture", "res": "4k", "format": "gltf"},
+  {"source": "polyhaven", "id": "brown_planks_05", "kind": "texture", "res": "2k", "format": "gltf"},
+  {"source": "polyhaven", "id": "fir_tree_01", "kind": "model", "res": "2k", "format": "gltf", "maps": ["twig_alpha"]},
+  {"source": "polyhaven", "id": "fir_sapling_medium", "kind": "model", "res": "2k", "format": "gltf", "maps": ["twigs_alpha"]},
+  {"source": "polyhaven", "id": "fir_sapling", "kind": "model", "res": "2k", "format": "gltf", "maps": ["twigs_alpha"]},
+  {"source": "polyhaven", "id": "fern_02", "kind": "model", "res": "2k", "format": "gltf", "maps": ["Alpha"]},
+  {"source": "polyhaven", "id": "grass_medium_01", "kind": "model", "res": "2k", "format": "gltf", "maps": ["Alpha"]},
+  {"source": "polyhaven", "id": "rock_moss_set_01", "kind": "model", "res": "2k", "format": "gltf"},
+  {"source": "polyhaven", "id": "rock_moss_set_02", "kind": "model", "res": "2k", "format": "gltf"},
+  {"source": "polyhaven", "id": "tree_stump_01", "kind": "model", "res": "2k", "format": "gltf"},
+  {"source": "polyhaven", "id": "tree_stump_02", "kind": "model", "res": "2k", "format": "gltf"},
+  {"source": "polyhaven", "id": "dead_tree_trunk", "kind": "model", "res": "2k", "format": "gltf"},
+  {"source": "polyhaven", "id": "dry_branches_medium_01", "kind": "model", "res": "2k", "format": "gltf"},
+  {"source": "url", "id": "forest_ambience", "url": "https://opengameart.org/sites/default/files/Forest_Ambience_0.mp3", "license": "CC0 1.0", "page": "https://opengameart.org/content/forest-ambience", "author": "TinyWorlds", "file": "Forest_Ambience_0.mp3"},
+  {"source": "url", "id": "peaceful_forest", "url": "https://opengameart.org/sites/default/files/Peaceful%20forest.mp3", "license": "CC0 1.0", "page": "https://opengameart.org/content/peaceful-forest", "author": "Samza", "file": "peaceful_forest.mp3"}
+ ]
+}

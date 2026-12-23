@@ -306,6 +306,85 @@ Every source file was read against `02` and `05`. No defect was found that chang
 | S7: the `nr.CommitsPerFrame` sweep | The default of 1 is not backed by a sweep |
 | Phase 7 edge cases, the 30-minute soak, 64 cells | No stability or scalability evidence beyond the 16-cell runs |
 | Phase 8: the full matrix, a worst frame without the pocket check inside the capture | SC5 not measured cleanly; SC3 stays **not met** on the one short batch (2 runs per configuration) |
-| `08` and `11` | Still stubs |
+| `08` and `11` | Still stubs (`08` was written on 2026-12-23) |
 
 The success-criteria table above is unchanged: SC2 and SC6 met on the 2026-11-21 batch; SC3 not met; SC1, SC4, SC5 not measured; SC7 partly.
+---
+
+## Stage B · Showcase media (2026-12-23; media only, no result changed)
+
+The Showcase scene, its renders and its real-time recording ([05](05_Line_By_Line_Code_Explanation.md) Parts F and G, [08](08_Debugging_And_Profiling.md)), all made on 2026-12-23 and 24. **Nothing in this section is a result of the project:** no bench map, bench config, bench run or bench package was changed, and every number in the media is copied from batch `2026-11-21_112845_final` or from the determinism runs of S2 above. This section lists the Unreal jobs that made the media, what was checked, and what did not go as planned.
+
+**Code changed for the media.** `ANRShowcaseDirector` (new, game module, `05` Part F); `Tools\package.bat` (the bench package now names the one map it cooks); `.gitignore` (the art, the generated Showcase content and `Build_Showcase\`); the scripts in `Tools\showcase\` with the shared `fetch_assets.py`, `annotate.py`, `fiverr_kit.py` and the fonts. The plugin `NavReady`, the bench classes, `NavReadyPCG.uproject` and `NavReadyPCG\Config\` are unchanged.
+
+### The Unreal jobs (machine-wide queues, `tools\ue_queue.py`)
+
+| Job | Label | Result |
+|---|---|---|
+| CPU `20261223_193347_4ec2ae` | First editor build of the Showcase class | **Failed** (exit 6): a const pointer passed to a non-const navigation call. Fixed |
+| CPU `20261223_193934_449b90` | Art import, scene, sequences | **Failed** after 125.9 s: an editor subsystem that does not exist in a commandlet. Fixed |
+| CPU `20261223_200205_ff45d0`, `204134_3c5c04` | Import, scene and sequence builds | ok, 110.3 s, 147.8 s |
+| GPU `20261223_201445_fa8dc7`, `204146_cc4441`, `210729_18cd84` | 1920×1080 previews of the stills and shots | ok, 226.5 s, 673.3 s, 309.7 s |
+| CPU `20261223_210842_9cc24c`, `214934_3e4d0b` | Build, scene, sequences, tests and the package `Build_Showcase` (the second one is the one recorded) | ok, 310.6 s, 611.5 s |
+| CPU `20261223_211810_ab0415` | Packaged smoke of the unchanged bench `Build\` | ok, 6.5 s, exit 0 (below) |
+| CPU `20261223_215958_ee3ec6` | `verify.bat` on the final code | **Not a test result:** stopped after 160 s by a time limit of the calling shell. Run again unchanged: |
+| CPU `20261223_220308_2a91f8` | `verify.bat` on the final code | ok, 38.8 s: 9 of 9 tests (below) |
+| GPU `20261223_211600_d234d2` … `211616_b03980` (8 jobs) | **The eight shots of the film, final** | ok, 2,576.5 s (below) |
+| GPU `20261223_211608_2db81a` | **The 12 stills, final** | ok, 694.5 s (below) |
+| CPU `20261223_230337_ea2b64` | Film, flash check, upload-kit video | ok, 231.7 s |
+| CPU `20261223_214042_b6075b` | First five real-time probes | ok, 389.9 s: all five **missed** (`08`) |
+| GPU `20261223_215152_7b18aa` | Two probes with a thinned forest, then the first pair of recordings | **Failed** at its end after 1,194.4 s: the script waited 30 s for the closed game to disappear, too short on a PC that other programs kept fully busy (now 180 s). The pair missed the smoothness rule for the same reason (`08`) |
+| CPU `20261224_021128_b888f6`, `024636_d36fb9` | Video, stills and upload kit from that pair | The first stopped at the smoothness rule (exit 2); the second went on with it, to check the scripts. Replaced |
+| GPU `20261224_021641_ed5603` | Probe and **the pair of recordings used**, on a quiet PC | ok, 1,468.4 s, rests and waiting for the other lane included |
+| CPU `20261224_030715_e1fa5b` | `verify.bat` once more: a comment in the Showcase class had changed | ok, 98.0 s: 9 of 9 tests (below) |
+| CPU `20261224_032155_6154ec` | Gameplay video, stills 13 and 14, comparison card, upload kit, checks | ok, 183.7 s |
+
+### Render time of the film
+
+2560×1440, 30 fps, 8 temporal samples per frame (`CFG_Final`), rendered at this size and not scaled up. A shot's time is its own editor process, start-up and warm-up included.
+
+| Shot | Frames | Time | Per frame |
+|---|---|---|---|
+| S01 the trail | 180 | 287.7 s | 1.6 s |
+| S02 the forest grows | 180 | 402.9 s | 2.2 s |
+| S03 before: no cell reports | 210 | 289.6 s | 1.4 s |
+| S04 after: every cell reports | 210 | 386.6 s | 1.8 s |
+| S05 one cell | 180 | 260.3 s | 1.4 s |
+| S06 from above | 180 | 312.3 s | 1.7 s |
+| S07 morning light | 180 | 293.8 s | 1.6 s |
+| S08 the lamps | 240 | 343.3 s | 1.4 s |
+| **Total** | **1,560** | **2,576.5 s = 42.9 min** | 1.7 s |
+
+Every shot was rendered at the final setting once.
+
+### The 4K stills (`CFG_Still`: 3840×2160, 16 samples)
+
+One job, 694.2 s for the 12 stills in three sequences (234.1, 217.8 and 242.3 s, start-up included). No virtual shadow map page-pool warning in this job's log. Two 1920×1080 frames of the real-time runs (13, 14) are not counted as 4K stills.
+
+**Looked at:** every still in full and parts of them at 100 %, every annotated still, the before/after card and the four upload-kit images. Fixed after the previews, before the final render: a near-white hiker, flat bark on the tall trunks, visible rows in the ground's moss and the moment of still 08.
+
+### The videos (ffprobe; checked by eye)
+
+| File | Format | Length | Size | Checks |
+|---|---|---|---|---|
+| `NavReadyPCG_Cinematic_1440p.mp4` | 2560×1440, 30 fps, H.264 High, AAC | 62.5 s | 144.9 MB | Flash check: 0 flashes |
+| `NavReadyPCG_Gameplay_1080p60.mp4` | 1920×1080, 60 fps, H.264 High, AAC | 47.0 s | 131.2 MB | Flash check: 0 seconds above the limit. **0.63 % repeated frames, never two in a row** (limit: under 2 %, no run of 3). Per run: B0 1.21 %, NavReady 0.28 % held (`08`) |
+| `NavReadyPCG_Fiverr.mp4` | 1920×1080, 30 fps, H.264 High, AAC | 62.5 s | 47.5 MB | Flash check: 0 flashes; under the kit's 50 MB and 70 s |
+
+- **Upload kit:** `fiverr_kit.py check` prints `KIT OK`; title 45 characters, description 1,025.
+- **The scenery in the gameplay video is thinner** than in the film and the stills: 85 % of the trees, 70 % of the undergrowth, nothing beyond 150 m, no undergrowth shadows. The cells' own content is the same.
+- **Looked at:** frames of every shot, nineteen frames across the film, twelve frames of the gameplay video, all 8 pages of the PDF, the before/after card and the cover. Fixed after that look: the card's bench lines had fallen below its edge, and the first thinned view left the hills bare.
+- **Not checked by a person:** the sound. The levels were set from measured loudness; nobody listened to the mix.
+
+### Bench tests and the bench package after the media work
+
+- **Automation tests** (CPU `20261224_030715_e1fa5b`, after the last change to the Showcase class): "Found 9 automation tests based on 'NavReadyPCG'", 9 `Result={Success}`, `TEST COMPLETE. EXIT CODE: 0`, 0 `Error:` and 0 `Warning:` lines. Editor and game build `Result: Succeeded`.
+- **Packaged smoke of the unchanged bench package** (CPU `20261223_211810_ab0415`, `Tools\smoke_packaged.bat`): exit 0, 0 `Error:` and 0 `Warning:` lines, log closed normally.
+- **The bench package is untouched.** `Build\Windows` was fingerprinted (every file's path, size and modification time in one tree hash, plus the SHA-256 of its `.exe`, `.pak`, `.utoc` and `.ucas` files) before the media work, after the smoke run and at the very end: 60 files, the same hashes each time.
+
+### What this stage does not show
+
+- **The changed `Tools\package.bat` has not been run.** Running it would replace the measured bench package. The new flag, `-MapsToCook`, is the one `package_showcase.bat` uses, and that worked.
+- **The recorded package was built before the last source change**, which only reworded a comment.
+- No benchmark was run. SC1, SC4 and SC5 stay not measured, SC3 stays not met. **There are no AI agents**; the hiker walks a fixed line and is scenery.
+- The times on screen in the real-time runs are those runs' own. They agree with the bench in direction only, and they are labelled illustrative.

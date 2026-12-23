@@ -28,7 +28,7 @@ Every number in this project's write-up must trace back to a file in this folder
 
 | Folder | What goes in it | Rule |
 |---|---|---|
-| `Raw\` | CSV profiler captures (`.csv`), per-run reports (per-cell timings, hashes, path results), game logs (`.log`), Unreal Insights traces (`.utrace`), one `_manifest.json` per batch | **Never edited.** Anything re-processed is written to `Summaries\`. Only the manifests are in git (exact command lines, environment, per-run statistics); the captures are attached as `<batch>_raw.zip` to this repository's **Releases** page for every batch cited in the docs |
+| `Raw\` | CSV profiler captures (`.csv`), per-run reports (per-cell timings, hashes, path results), game logs (`.log`), Unreal Insights traces (`.utrace`), one `_manifest.json` per batch | **Never edited.** Anything re-processed is written to `Summaries\`. Only the manifests are in git (exact command lines, environment, per-run statistics). Captures are too large for git. The captures of the v1 batches (up to 2026-11-21, which includes every batch cited in the docs) are in `P08_NavReadyPCG_raw_benchmarks.zip` on this repository's **Releases** page (`raw-data-v1`) |
 | `Summaries\` | Computed statistics, SC1–SC7 pass/fail tables, charts | Each summary names the batch it was computed from |
 
 ## File naming
